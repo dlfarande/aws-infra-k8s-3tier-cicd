@@ -1,4 +1,3 @@
-cat << 'EOF' > ansible/k8s-cluster.yml
 ---
 - hosts: master
   become: yes
@@ -39,5 +38,4 @@ cat << 'EOF' > ansible/k8s-cluster.yml
       shell: "{{ hostvars[groups['master'][0]]['k8s_join_command'] }}"
       args:
         creates: /etc/kubernetes/kubelet.conf
-EOF
 

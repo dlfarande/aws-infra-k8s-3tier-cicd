@@ -1,6 +1,5 @@
-cat << 'EOF' > infra-ec2/main.tf
 provider "aws" {
-  region = "ap-south-1"
+  region = "us-east-1"
 }
 
 data "aws_ami" "ubuntu" {
@@ -79,5 +78,4 @@ resource "local_file" "ansible_inventory" {
 output "worker_public_ip" {
   value = aws_instance.k8s_worker.public_ip
 }
-EOF
 
