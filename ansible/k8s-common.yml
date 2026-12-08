@@ -24,6 +24,7 @@
         net.ipv4.ip_forward                 = 1
         EOT
         sysctl --system
+        rm -f /etc/apt/sources.list.d/kubernetes.list
 
     - name: Install containerd and dependencies
       apt:
