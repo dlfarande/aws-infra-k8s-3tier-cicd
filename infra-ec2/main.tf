@@ -53,7 +53,7 @@ resource "aws_security_group" "k8s_sg" {
 
 resource "aws_instance" "k8s_master" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t3.medium"
+  instance_type          = "c7i-flex.large"
   key_name               = "k8s-student-key"
   vpc_security_group_ids = [aws_security_group.k8s_sg.id]
   tags                   = { Name = "k8s-master" }
@@ -61,7 +61,7 @@ resource "aws_instance" "k8s_master" {
 
 resource "aws_instance" "k8s_worker" {
   ami                    = data.aws_ami.ubuntu.id
-  instance_type          = "t3.medium"
+  instance_type          = "c7i-flex.large"
   key_name               = "k8s-student-key"
   vpc_security_group_ids = [aws_security_group.k8s_sg.id]
   tags                   = { Name = "k8s-worker" }
