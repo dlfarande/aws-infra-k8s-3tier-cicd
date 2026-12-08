@@ -42,7 +42,7 @@
     - name: Add Kubernetes apt repository
       shell: |
         mkdir -p -m 755 /etc/apt/keyrings
-        K8S_REPO="https://k8s.io"
+        K8S_REPO="https://pkgs.k8s.io/core:/stable:/v1.31/deb"
         curl -fsSL "${K8S_REPO}/Release.key" | gpg --dearmor --yes -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
         echo "deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] ${K8S_REPO}/ /" | tee /etc/apt/sources.list.d/kubernetes.list
 
