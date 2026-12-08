@@ -28,7 +28,7 @@
 
     - name: Install containerd and dependencies
       apt:
-        name: [apt-transport-https, ca-certificates, curl, gpg, containerd]
+        name: [apt-transport-https, ca-certificates, curl, gpg, containerd, conntrack]
         state: present
         update_cache: yes
 
