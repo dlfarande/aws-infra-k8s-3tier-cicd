@@ -1,0 +1,43 @@
+cat << 'EOF' > ansible/k8s-cluster.yml
+---
+- hosts: master
+  become: yes
+  tasks:
+    - name: Initialize Kubernetes Master
+      shell: kubeadm init --pod-network-cidr=192.168.0.0/16 --ignore-preflight-errors=NumCPU
+      args:
+        creates: /etc/kubernetes/admin.conf
+
+    - name: Setup kubeconfig for ubuntu user
+      shell: |
+        mkdir -p /home/ubuntu/.kube
+        cp -f /etc/kubernetes/admin.conf /home/ubuntu/.kube/config
+        chown ubuntu:ubuntu /home/ubuntu/.kube/config
+
+    - name: Install Calico CNI network plugin
+      become_user: ubuntu
+      shell: kubectl apply -f https://githubusercontent.com
+
+    - name: Copy admin.conf to Jenkins server
+      fetch:
+        src: /etc/kubernetes/admin.conf
+        dest: /var/lib/jenkins/.kube/config
+        flat: yes
+
+    - name: Generate join command
+      shell: kubeadm token create --print-join-command
+      register: join_cmd
+
+    - name: Save join command
+      set_fact:
+        k8s_join_command: "{{ join_cmd.stdout }}"
+
+- hosts: worker
+  become: yes
+  tasks:
+    - name: Join Worker node to cluster
+      shell: "{{ hostvars[groups['master'][0]]['k8s_join_command'] }}"
+      args:
+        creates: /etc/kubernetes/kubelet.conf
+EOF
+
