@@ -15,7 +15,7 @@
 
     - name: Install Calico CNI network plugin
       become_user: ubuntu
-      shell: kubectl apply -f https://githubusercontent.com
+      shell: kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/calico.yaml
 
     - name: Copy admin.conf to Jenkins server
       fetch:
