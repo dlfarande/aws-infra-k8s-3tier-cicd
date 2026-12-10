@@ -1,155 +1,133 @@
-# Three-Tier DevOps AWS Project
-[![Frontend CI](https://github.com/HasanAshab/three-tier-devops-aws/actions/workflows/frontend-cicd.yaml/badge.svg)](https://github.com/HasanAshab/three-tier-devops-aws/actions/workflows/frontend-cicd.yaml)
-[![Backend CI](https://github.com/HasanAshab/three-tier-devops-aws/actions/workflows/backend-cicd.yaml/badge.svg)](https://github.com/HasanAshab/three-tier-devops-aws/actions/workflows/backend-cicd.yaml)
+End-to-End Infrastructure Provisioning & 3-Tier Kubernetes CI/CD Automation on AWS
 
-A comprehensive DevOps implementation showcasing modern cloud infrastructure, CI/CD pipelines, and Infrastructure as Code (IaC) practices for a three-tier web application on AWS.
+A production-grade DevOps implementation demonstrating zero-touch infrastructure provisioning, self-managed Kubernetes (kubeadm) cluster bootstrapping, and decoupled CI/CD pipelines for a three-tier web application on AWS.
 
-## 🎯 Project Overview
-![Project Overview](static/images/project.png)
+🎯 Project Overview
 
+While the core three-tier application source code (React frontend, Spring Boot backend, and MySQL schema) is sourced from the open-source community, all cloud infrastructure design, Terraform IaC, Ansible cluster automation, Kubernetes manifests, and Jenkins CI/CD pipelines are original engineering work.
 
-This project demonstrates enterprise-grade DevOps practices by implementing a complete cloud infrastructure and deployment pipeline for a three-tier web application. While the application code (React frontend and Spring Boot backend) is sourced from the open-source community, **all DevOps engineering, infrastructure design, and automation is original work**.
+What I Built
 
-### What I Built
+• Zero-Touch Infrastructure Lifecycle: Parameterized Jenkins pipeline (Jenkinsfile.infra) using Terraform with an S3 remote state backend and IAM Instance Profiles to provision (apply) and tear down (destroy) multi-node AWS EC2 infrastructure on demand.
+• Automated Self-Managed Kubernetes (kubeadm) Setup: Idempotent Ansible playbooks (k8s-common.yml, k8s-cluster.yml) using dynamically generated Terraform inventories to configure containerd, initialize the control plane with Calico CNI, join worker nodes, and securely transfer kubeconfig credentials to Jenkins.
+• Decoupled Application CI/CD Delivery: Dedicated deployment pipeline (Jenkinsfile.app) that builds and pushes multi-tier Docker images to Docker Hub and orchestrates rolling Kubernetes deployments.
+• Production Networking & Troubleshooting: Configured Nginx reverse proxy routing (proxy_pass), unprivileged container port mappings (NodePort 30080 → targetPort 4200), and layered root-cause diagnostics across AWS, Kubernetes, Nginx, and MySQL.
 
-- **Complete AWS Infrastructure** - Terraform modules for scalable, secure cloud architecture
-- **CI/CD Pipelines** - Automated testing, building, and deployment workflows
-- **Infrastructure as Code** - Modular, reusable Terraform configurations
-- **Security & Compliance** - Best practices for cloud security and monitoring
-- **Multi-Environment Support** - Dev/staging/production environment management
+🏗 Architecture
 
-## 🏗️ Architecture
+(Tip: Upload your generated architecture diagram to static/images/architecture.png in your repo to display it here)
 
-![Architecture Diagram](infra/static/images/architecture.png)
+Infrastructure Components
 
-### Infrastructure Components
+• Jenkins Control Server (Jenkins-Server): Ubuntu 24.04 LTS EC2 instance (t3.medium / c7i-flex.large) running Jenkins, Terraform, Ansible, Docker, and kubectl, authenticated via an AWS IAM Instance Profile (Jenkins-Control-Role) without hardcoded credentials.
+• Kubernetes Master Node (k8s-master): EC2 control plane running the Kubernetes API Server (6443), etcd, Scheduler, Controller Manager, and Calico CNI (192.168.0.0/16).
+• Kubernetes Worker Node (k8s-worker): EC2 compute node hosting the application workloads and exposing external HTTP traffic via NodePort (30080).
+• Presentation Tier (k8s/frontend.yaml): React SPA served by an unprivileged Nginx reverse proxy container (port 4200), routing API requests to the backend service.
+• Application Tier (k8s/backend.yaml): Java 17 Spring Boot REST API exposed internally via ClusterIP (backend-service:8080).
+• Data Tier (k8s/db.yaml): MySQL 8.0 database isolated internally via ClusterIP (mysql-service:3306).
+• Networking & State: AWS Security Group (student-k8s-cluster-sg) managing ports 22, 6443, and 30000–32767, paired with an Amazon S3 bucket storing remote terraform.tfstate.
 
-- **Frontend Tier**: React SPA served via CloudFront CDN + S3
-- **Backend Tier**: Spring Boot API on ECS Fargate with Application Load Balancer
-- **Data Tier**: MySQL RDS with automated backups and scaling
-- **Networking**: VPC with public/private subnets across multiple AZs
-- **Security**: SSL/TLS encryption, security groups, and IAM roles
-- **DNS**: Route 53 hosted zone with custom domain management
-
-Read more about the architecture and design choices in the [Infrastructure as Code](infra/README.md) section.
-
-## 🚀 DevOps Features
-
-### Infrastructure as Code
-```
-infra/
-├── modules/           # Reusable Terraform modules
-│   ├── network/      # VPC, subnets, NAT gateway
-│   ├── frontend/     # S3, CloudFront, ACM certificates
-│   ├── backend/      # ECS, ALB, security groups
-│   ├── db/          # RDS MySQL with security
-│   └── domain/      # Route 53, SSL certificates
-├── envs/            # Environment-specific configurations
-├── bin/             # Deployment and utility scripts
-└── tests/           # Infrastructure testing
-```
-
-### CI/CD Pipeline
-Frontend:
-![Frontend](static/images/cicd/frontend.png)
-
-Backend:
-![Backend](static/images/cicd/backend.png)
-
-#### Continuous Deployment
-
-**Frontend CD**: Automated deployment pipeline that uploads build artifacts to S3 (requires manual approval) on successful push to the main branch from `/src/frontend`. The React application is built, optimized, and deployed to S3, then distributed globally via CloudFront CDN. Requires manual approval for production deployment.
-
-**Backend CD**: Automated deployment pipeline that deploys containerized Spring Boot application to ECS Fargate (requires manual approval) on every successful push to the main branch from `/src/backend`. Uses rolling updates for zero-downtime deployments with health checks and automatic rollback capabilities.
+🚀 DevOps Features
 
 
-### Key DevOps Practices
+Infrastructure as Code (infra-ec2/ & ansible/)
 
-✅ **Infrastructure as Code** - 100% Terraform-managed infrastructure  
-✅ **GitOps Workflow** - Git-based infrastructure and deployment management  
-✅ **Multi-Environment** - Separate dev/staging/production environments  
-✅ **Security First** - SSL/TLS, security groups, least privilege access  
-✅ **Monitoring & Logging** - CloudWatch integration and alerting  
-✅ **Cost Optimization** - Spot instances, autoscaling, resource tagging  
-✅ **Disaster Recovery** - Multi-AZ deployment, automated backups  
+Show Code
+Download diagram SVG
 
-## 🛠️ Technology Stack
+CI/CD Pipelines (Jenkinsfile.infra & Jenkinsfile.app)
 
-### DevOps & Infrastructure
-- **Cloud Platform**: AWS
-- **Infrastructure as Code**: Terraform
-- **CI/CD**: GitHub Actions
-- **Containerization**: Docker, ECS Fargate
-- **Monitoring**: CloudWatch
-- **Security**: AWS IAM, Security Groups, ACM
+1. Pipeline 1 — 1-Infra-Provisioner (Jenkinsfile.infra):
+	• Checkout SCM: Clones IaC and Ansible configurations from main.
+	• Terraform Init & Plan: Connects to the S3 remote backend and plans resource changes based on the ACTION parameter (apply or destroy).
+	• Terraform Apply / Destroy: Provisions or destroys the k8s-master and k8s-worker EC2 instances and renders live IPs into ansible/inventory.ini.
+	• Wait for EC2 SSH: Polls port 22 on newly provisioned nodes until SSH is reachable.
+	• Configure K8s Nodes with Ansible: Runs k8s-common.yml and k8s-cluster.yml via Jenkins SSH Agent (aws-ec2-ssh-key) and copies admin.conf to /var/lib/jenkins/.kube/config.
+2. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
+	• Checkout Code: Fetches src/ and k8s/ manifests from GitHub.
+	• Build Docker Images: Builds container images for three-tier-backend and three-tier-frontend.
+	• Push to Docker Hub: Authenticates via dockerhub-creds and pushes tagged images to Docker Hub.
+	• Deploy to Kubernetes: Executes kubectl apply -f k8s/ to deploy MySQL, Spring Boot, and React/Nginx onto the cluster.
 
-### Application Stack (Community Source)
-- **Frontend**: React, TypeScript
-- **Backend**: Spring Boot, Java
-- **Database**: MySQL
-- **Development**: Docker Compose
+Key DevOps Practices
 
-## 📋 Prerequisites
+• Decoupled Infra & App Pipelines: Infrastructure lifecycle changes are isolated from frequent application code deployments.
+• Keyless Cloud Security: Uses IAM Instance Profiles for AWS API access and Jenkins Credentials Store for SSH keys and Docker Hub tokens.
+• Dynamic Inventory Automation: Eliminates manual IP configuration between Terraform provisioning and Ansible execution.
+• Version Pinning: Holds kubelet, kubeadm, and kubectl packages via dpkg_selections to prevent unintended cluster drift.
+• Cost Governance: Parameterized destroy action tears down all provisioned EC2 nodes cleanly after testing.
 
-- AWS CLI configured with appropriate permissions
-- Terraform >= 1.10.0
-- Docker and Docker Compose
-- Node.js and npm (for local development)
-- Java 17+ and Maven (for local development)
-
-## 🚀 Quick Start
-
-### Local Development
-
-```bash
-# Navigate to source directory
-cd src
-
-# Start all services with Docker Compose
-docker-compose up -d
-
-# Access the application
-# Frontend: http://localhost:4200
-# Backend API: http://localhost:8080
-# Database: localhost:3306
-```
-
-## 📁 Project Structure
-
-```
-├── .github/workflows/     # CI/CD pipeline definitions
-├── infra/                # Infrastructure as Code
-│   ├── modules/          # Reusable Terraform modules
-│   ├── envs/            # Environment configurations
-│   ├── bin/             # Deployment scripts
-│   └── tests/           # Infrastructure tests
-├── src/                 # Application source code
-│   ├── frontend/        # React application (community source)
-│   ├── backend/         # Spring Boot API (community source)
-│   └── db/             # Database configurations
-└── static/             # Documentation assets
-```
-
-## 🤝 Contributing
-
-This project focuses on DevOps practices and infrastructure. Contributions welcome for:
-
-- Infrastructure improvements and optimizations
-- CI/CD pipeline enhancements
-- Security and compliance features
-- Documentation and best practices
+🛠 Technology Stack
 
 
-## 🙏 Acknowledgments
+DevOps & Cloud Infrastructure
 
-- **Application Code**: Frontend (React) and Backend (Spring Boot) applications are sourced from the open-source community
-- **DevOps Implementation**: All infrastructure, CI/CD, and deployment automation is original work
-- **AWS Community**: For excellent documentation and best practices
+• Cloud Provider: AWS (EC2, IAM Roles, S3, VPC Security Groups)
+• Infrastructure as Code: Terraform (S3 Remote Backend, templatefile)
+• Configuration Management: Ansible (Dynamic Inventory, kubeadm Automation)
+• Containerization & Orchestration: Docker, containerd, Kubernetes (kubeadm, kubectl), Calico CNI
+• CI/CD Automation: Jenkins (Declarative Pipelines, SSH Agent, Parameterized Builds)
+• Source Control & Registry: Git, GitHub, Docker Hub
 
-## 📞 Contact
+Application Stack
 
-For questions about the DevOps implementation, infrastructure design, or deployment processes, please open an issue or reach out directly.
+• Frontend: React.js + Nginx Reverse Proxy (Port 4200, exposed via NodePort 30080)
+• Backend: Java 17 + Spring Boot + Maven (ClusterIP 8080)
+• Database: MySQL 8.0 (ClusterIP 3306)
 
----
+📋 Prerequisites
 
-**Note**: This project demonstrates DevOps engineering capabilities including Infrastructure as Code, CI/CD pipeline design, cloud architecture, and automation. The application code serves as a vehicle to showcase these DevOps practices in a real-world scenario.
+1. AWS Account & Resources:
+	• An S3 bucket for Terraform remote state (configured in infra-ec2/backend.tf).
+	• An IAM Role (Jenkins-Control-Role) with AmazonEC2FullAccess and AmazonS3FullAccess.
+	• An EC2 Key Pair (.pem) in your target region.
+2. Jenkins Control Server:
+	• Ubuntu 24.04 LTS EC2 instance (t3.medium or c7i-flex.large) with Jenkins-Control-Role attached.
+	• Installed tools: Java 17, Jenkins, Docker, Terraform, Ansible, and kubectl.
+	• Installed Jenkins plugins: Pipeline, Stage View, and SSH Agent.
+	• Configured Jenkins Global Credentials:
+		• aws-ec2-ssh-key (SSH Username with private key for ubuntu)
+		• dockerhub-creds (Username with password for Docker Hub)
+
+🚀 Quick Start
+
+
+1. Provision AWS & Kubernetes Infrastructure
+
+1. Open Jenkins and create a Pipeline job named 1-Infra-Provisioner pointing to Jenkinsfile.infra in this repository.
+2. Run Build with Parameters → select apply → click Build.
+3. Wait ~6 minutes for Terraform to provision the EC2 nodes and Ansible to bootstrap the Kubernetes cluster.
+
+2. Build & Deploy the 3-Tier Application
+
+1. Update DOCKERHUB_USER in Jenkinsfile.app with your Docker Hub username.
+2. Create a Pipeline job named 2-App-Deployer pointing to Jenkinsfile.app.
+3. Click Build Now to build the Docker images, push them to Docker Hub, and deploy all three tiers to Kubernetes.
+4. Access the live application at:text
+http://<K8S-WORKER-PUBLIC-IP>:30080
+Use code with caution.
+
+3. Clean Up Resources
+
+1. Run 1-Infra-Provisioner → Build with Parameters → select destroy → click Build to terminate the Kubernetes EC2 instances.
+2. Stop or terminate Jenkins-Server in the AWS EC2 Console.
+
+📁 Project Structure
+
+Hide Code
+Download diagram SVG
+ASCII
+aws-infra-k8s-3tier-cicd/
+├── Jenkinsfile.app             # CI/CD Pipeline 2: Docker build, push & K8s deploy
+├── Jenkinsfile.infra           # CI/CD Pipeline 1: Terraform & Ansible provisioning
+├── KNOWN_ISSUES.md             # Documented troubleshooting & resolution logs
+├── README.md                   # Project overview & setup instructions
+├── ansible/                    # Kubernetes Cluster Configuration Management
+│   ├── k8s-cluster.yml         # Master init, Calico CNI, Worker join & kubeconfig fetch
+│   └── k8s-common.yml          # Containerd, kubeadm, kubelet, kubectl setup
+├── blog.md                     # Architectural walkthrough & deployment notes
+├── infra-ec2/                  # Active Terraform IaC for EC2 K8s Nodes
+│   ├── backend.tf              # S3 remote state backend configuration
+│   ├── inventory.tpl           # Dynamic Ansible inventory template
+│   └── main.tf                 # EC2 Master/Worker & Security Group definitions
+Use code with caution.
