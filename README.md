@@ -55,8 +55,8 @@ Download diagram SVG
 	• Build Docker Images: Builds container images for three-tier-backend and three-tier-frontend.
 	• Push to Docker Hub: Authenticates via dockerhub-creds and pushes tagged images to Docker Hub.
 	• Deploy to Kubernetes: Executes kubectl apply -f k8s/ to deploy MySQL, Spring Boot, and React/Nginx onto the cluster.
-	
-![Architecture Diagram](static/images/cicd/Jenkinsfile.png)
+
+![Architecture Diagram](static/images/cicd/app-pipeline.png)
 
 **Key DevOps Practices**
 
