@@ -1,23 +1,23 @@
-End-to-End Infrastructure Provisioning & 3-Tier Kubernetes CI/CD Automation on AWS
+**End-to-End Infrastructure Provisioning & 3-Tier Kubernetes CI/CD Automation on AWS**
 
 A production-grade DevOps implementation demonstrating zero-touch infrastructure provisioning, self-managed Kubernetes (kubeadm) cluster bootstrapping, and decoupled CI/CD pipelines for a three-tier web application on AWS.
 
-🎯 Project Overview
+🎯 **Project Overview**
 
 While the core three-tier application source code (React frontend, Spring Boot backend, and MySQL schema) is sourced from the open-source community, all cloud infrastructure design, Terraform IaC, Ansible cluster automation, Kubernetes manifests, and Jenkins CI/CD pipelines are original engineering work.
 
-What I Built
+**What I Built**
 
 • Zero-Touch Infrastructure Lifecycle: Parameterized Jenkins pipeline (Jenkinsfile.infra) using Terraform with an S3 remote state backend and IAM Instance Profiles to provision (apply) and tear down (destroy) multi-node AWS EC2 infrastructure on demand.
 • Automated Self-Managed Kubernetes (kubeadm) Setup: Idempotent Ansible playbooks (k8s-common.yml, k8s-cluster.yml) using dynamically generated Terraform inventories to configure containerd, initialize the control plane with Calico CNI, join worker nodes, and securely transfer kubeconfig credentials to Jenkins.
 • Decoupled Application CI/CD Delivery: Dedicated deployment pipeline (Jenkinsfile.app) that builds and pushes multi-tier Docker images to Docker Hub and orchestrates rolling Kubernetes deployments.
 • Production Networking & Troubleshooting: Configured Nginx reverse proxy routing (proxy_pass), unprivileged container port mappings (NodePort 30080 → targetPort 4200), and layered root-cause diagnostics across AWS, Kubernetes, Nginx, and MySQL.
 
-🏗 Architecture
+🏗 **Architecture**
 
 ![Architecture Diagram](static/images/architecture.png)
 
-Infrastructure Components
+**Infrastructure Components**
 
 • Jenkins Control Server (Jenkins-Server): Ubuntu 24.04 LTS EC2 instance (t3.medium / c7i-flex.large) running Jenkins, Terraform, Ansible, Docker, and kubectl, authenticated via an AWS IAM Instance Profile (Jenkins-Control-Role) without hardcoded credentials.
 • Kubernetes Master Node (k8s-master): EC2 control plane running the Kubernetes API Server (6443), etcd, Scheduler, Controller Manager, and Calico CNI (192.168.0.0/16).
@@ -29,15 +29,15 @@ Infrastructure Components
 Infrastructure Components.
 
 
-🚀 DevOps Features
+🚀 **DevOps Features**
 
 
-Infrastructure as Code (infra-ec2/ & ansible/)
+**Infrastructure as Code (infra-ec2/ & ansible/)**
 
 Show Code
 Download diagram SVG
 
-CI/CD Pipelines (Jenkinsfile.infra & Jenkinsfile.app)
+**CI/CD Pipelines (Jenkinsfile.infra & Jenkinsfile.app)**
 
 1. Pipeline 1 — 1-Infra-Provisioner (Jenkinsfile.infra):
 	• Checkout SCM: Clones IaC and Ansible configurations from main.
@@ -51,7 +51,7 @@ CI/CD Pipelines (Jenkinsfile.infra & Jenkinsfile.app)
 	• Push to Docker Hub: Authenticates via dockerhub-creds and pushes tagged images to Docker Hub.
 	• Deploy to Kubernetes: Executes kubectl apply -f k8s/ to deploy MySQL, Spring Boot, and React/Nginx onto the cluster.
 
-Key DevOps Practices
+**Key DevOps Practices**
 
 • Decoupled Infra & App Pipelines: Infrastructure lifecycle changes are isolated from frequent application code deployments.
 • Keyless Cloud Security: Uses IAM Instance Profiles for AWS API access and Jenkins Credentials Store for SSH keys and Docker Hub tokens.
@@ -59,10 +59,10 @@ Key DevOps Practices
 • Version Pinning: Holds kubelet, kubeadm, and kubectl packages via dpkg_selections to prevent unintended cluster drift.
 • Cost Governance: Parameterized destroy action tears down all provisioned EC2 nodes cleanly after testing.
 
-🛠 Technology Stack
+🛠 **Technology Stack**
 
 
-DevOps & Cloud Infrastructure
+**DevOps & Cloud Infrastructure**
 
 • Cloud Provider: AWS (EC2, IAM Roles, S3, VPC Security Groups)
 • Infrastructure as Code: Terraform (S3 Remote Backend, templatefile)
@@ -71,19 +71,19 @@ DevOps & Cloud Infrastructure
 • CI/CD Automation: Jenkins (Declarative Pipelines, SSH Agent, Parameterized Builds)
 • Source Control & Registry: Git, GitHub, Docker Hub
 
-Application Stack
+**Application Stack**
 
 • Frontend: React.js + Nginx Reverse Proxy (Port 4200, exposed via NodePort 30080)
 • Backend: Java 17 + Spring Boot + Maven (ClusterIP 8080)
 • Database: MySQL 8.0 (ClusterIP 3306)
 
-📋 Prerequisites
+📋 **Prerequisites**
 
-1. AWS Account & Resources:
+1. **AWS Account & Resources:**
 	• An S3 bucket for Terraform remote state (configured in infra-ec2/backend.tf).
 	• An IAM Role (Jenkins-Control-Role) with AmazonEC2FullAccess and AmazonS3FullAccess.
 	• An EC2 Key Pair (.pem) in your target region.
-2. Jenkins Control Server:
+2. **Jenkins Control Server:**
 	• Ubuntu 24.04 LTS EC2 instance (t3.medium or c7i-flex.large) with Jenkins-Control-Role attached.
 	• Installed tools: Java 17, Jenkins, Docker, Terraform, Ansible, and kubectl.
 	• Installed Jenkins plugins: Pipeline, Stage View, and SSH Agent.
@@ -91,16 +91,16 @@ Application Stack
 		• aws-ec2-ssh-key (SSH Username with private key for ubuntu)
 		• dockerhub-creds (Username with password for Docker Hub)
 
-🚀 Quick Start
+🚀 **Quick Start**
 
 
-1. Provision AWS & Kubernetes Infrastructure
+1. **Provision AWS & Kubernetes Infrastructure**
 
 1. Open Jenkins and create a Pipeline job named 1-Infra-Provisioner pointing to Jenkinsfile.infra in this repository.
 2. Run Build with Parameters → select apply → click Build.
 3. Wait ~6 minutes for Terraform to provision the EC2 nodes and Ansible to bootstrap the Kubernetes cluster.
 
-2. Build & Deploy the 3-Tier Application
+2. **Build & Deploy the 3-Tier Application**
 
 1. Update DOCKERHUB_USER in Jenkinsfile.app with your Docker Hub username.
 2. Create a Pipeline job named 2-App-Deployer pointing to Jenkinsfile.app.
@@ -109,12 +109,12 @@ Application Stack
 http://<K8S-WORKER-PUBLIC-IP>:30080
 Use code with caution.
 
-3. Clean Up Resources
+3. **Clean Up Resources**
 
 1. Run 1-Infra-Provisioner → Build with Parameters → select destroy → click Build to terminate the Kubernetes EC2 instances.
 2. Stop or terminate Jenkins-Server in the AWS EC2 Console.
 
-📁 Project Structure
+📁 **Project Structure**
 
 Hide Code
 Download diagram SVG
