@@ -15,7 +15,7 @@ What I Built
 
 🏗 Architecture
 
-(Tip: Upload your generated architecture diagram to static/images/architecture.png in your repo to display it here)
+![Architecture Diagram](static/images/architecture.png)
 
 Infrastructure Components
 
