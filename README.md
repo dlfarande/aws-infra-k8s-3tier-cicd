@@ -118,20 +118,29 @@ Use code with caution.
 
 📁 **Project Structure**
 
-Hide Code
-Download diagram SVG
-ASCII
+## 📁 Project Structure
+
+```text
 aws-infra-k8s-3tier-cicd/
 ├── Jenkinsfile.app             # CI/CD Pipeline 2: Docker build, push & K8s deploy
 ├── Jenkinsfile.infra           # CI/CD Pipeline 1: Terraform & Ansible provisioning
 ├── KNOWN_ISSUES.md             # Documented troubleshooting & resolution logs
 ├── README.md                   # Project overview & setup instructions
+├── blog.md                     # Architectural walkthrough & deployment notes
 ├── ansible/                    # Kubernetes Cluster Configuration Management
 │   ├── k8s-cluster.yml         # Master init, Calico CNI, Worker join & kubeconfig fetch
 │   └── k8s-common.yml          # Containerd, kubeadm, kubelet, kubectl setup
-├── blog.md                     # Architectural walkthrough & deployment notes
 ├── infra-ec2/                  # Active Terraform IaC for EC2 K8s Nodes
 │   ├── backend.tf              # S3 remote state backend configuration
 │   ├── inventory.tpl           # Dynamic Ansible inventory template
 │   └── main.tf                 # EC2 Master/Worker & Security Group definitions
-Use code with caution.
+├── k8s/                        # Kubernetes 3-Tier Application Manifests
+│   ├── backend.yaml            # Spring Boot Deployment & ClusterIP Service
+│   ├── db.yaml                 # MySQL 8.0 Deployment & ClusterIP Service
+│   └── frontend.yaml           # React/Nginx Deployment & NodePort (30080) Service
+├── src/                        # Full-Stack 3-Tier Application Source Code
+│   ├── backend/                # Java Spring Boot REST API & Dockerfile
+│   ├── db/                     # Database schema & initialization scripts
+│   └── frontend/               # React Frontend, Nginx config & Dockerfile
+└── static/images/              # Architecture diagrams & deployment screenshots
+```
