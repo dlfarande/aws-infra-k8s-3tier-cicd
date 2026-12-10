@@ -50,8 +50,7 @@ Download diagram SVG
 
 ![Architecture Diagram](static/images/cicd/infra-pipeline.png)
 
-static/images/cicd/app-pipeline.png
-3. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
+2. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
 	• Checkout Code: Fetches src/ and k8s/ manifests from GitHub.
 	• Build Docker Images: Builds container images for three-tier-backend and three-tier-frontend.
 	• Push to Docker Hub: Authenticates via dockerhub-creds and pushes tagged images to Docker Hub.
