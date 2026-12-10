@@ -123,8 +123,6 @@ Use code with caution.
 
 📁 **Project Structure**
 
-## 📁 Project Structure
-
 ```text
 aws-infra-k8s-3tier-cicd/
 ├── Jenkinsfile.app             # CI/CD Pipeline 2: Docker build, push & K8s deploy
