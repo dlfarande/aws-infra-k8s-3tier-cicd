@@ -1,192 +1,57 @@
-# Cost-Optimized Three-Tier Architecture on AWS with DevOps
+# Building a Zero-Touch 3-Tier Kubernetes CI/CD Pipeline on AWS with Terraform, Ansible, and Jenkins
 
-*A deep dive into Infrastructure as Code, CI/CD automation, and cloud architecture best practices*
+Deploying a three-tier web application on Kubernetes looks straightforward in tutorials—until you move away from managed services like EKS and automate the entire lifecycle from bare EC2 instances up. 
 
----
-
-## Why This Project?
-![Project](https://github.com/HasanAshab/three-tier-devops-aws/blob/main/static/images/project.png?raw=true)
-
-Most DevOps tutorials barely scratch the surface — a container here, a pipeline there. But when you step into **real-world production**, you quickly realize there’s more at stake:
-
-* **Security** across tiers
-* **Scalability** that doesn’t break the budget
-* **Monitoring** that catches issues before customers do
-* **Environments** that mimic production without wasting resources
-
-This project was my attempt to go **beyond “Hello World” DevOps** and design a **production-grade three-tier pipeline on AWS**.
+In this post, I walk through how I architected and automated an end-to-end, self-managed Kubernetes (`kubeadm`) platform on AWS using **Terraform**, **Ansible**, **Jenkins**, and **Docker** to host a React, Spring Boot, and MySQL application.
 
 ---
 
-## The Architecture at a Glance
+## 1. Architectural Design: Decoupling Infrastructure from Application Delivery
 
-Instead of reinventing the wheel, I leaned on the proven three-tier model — **frontend, backend, database** — but built it with **cloud-native services and IaC** for resilience and automation.
+One of the most common anti-patterns in early CI/CD setups is coupling infrastructure provisioning with application deployments in a single monolithic pipeline. Every time a developer tweaks a CSS file or API endpoint, the pipeline needlessly evaluates Terraform state or re-runs configuration management.
 
-* **Frontend**: React SPA hosted on **S3 + CloudFront**
-* **Backend**: Spring Boot API on **ECS Fargate + ALB**
-* **Database**: Managed **RDS MySQL** with multi-AZ support
+To solve this, I split the automation into **two decoupled Jenkins pipelines**:
 
-![Architecture](https://github.com/HasanAshab/three-tier-devops-aws/blob/main/infra/static/images/architecture.png?raw=true)
+1. **`1-Infra-Provisioner` (`Jenkinsfile.infra`):** Owns the cloud infrastructure lifecycle (`apply` and `destroy`) and Kubernetes cluster bootstrapping.
+2. **`2-App-Deployer` (`Jenkinsfile.app`):** Owns container image builds, Docker Hub publishing, and declarative Kubernetes rollouts.
 
-
-## Frontend: Global Delivery with CloudFront
-
-Static doesn’t mean simple. The frontend setup ensures global speed and security:
-
-* React SPA → **S3** → **CloudFront CDN** → **Route 53**
-* HTTPS enforced with ACM certificates
-* SPA-friendly error pages and routing
-* OAC restricting S3 access to CloudFront only
-
-*Result: Fast, cost-effective and secure delivery to users anywhere in the world.*
-
-
-## Backend: Serverless Containers with ECS Fargate
-
-No servers to babysit. Fargate handles orchestration:
-
-* Load-balanced across multiple AZs
-* Zero-downtime rolling deployments
-* Spot instances for cost savings
-* Security groups with least-privilege rules
-
-*Result: Scalable API that grows or shrinks with traffic.*
-
-
-## Database: Resilient RDS MySQL
-
-AWS RDS took care of the heavy lifting:
-
-* Multi-AZ failover
-* Automated backups
-* Encryption at rest and in transit
-* Isolated private subnet
-
-*Result: Reliable data persistence with minimal ops overhead.*
-
-
-## Infrastructure as Code: Modular Terraform
-
-Instead of a messy monolith, I split the infra into reusable modules:
-
-```
-infra/modules/
-├── network/
-├── frontend/
-├── backend/
-├── db/
-└── domain/
-```
-
-This gave me:
-
-* Cleaner code reviews
-* Easier debugging
-* The ability to swap modules without breaking others
+### High-Level Workflow
+* **Identity & State:** The Jenkins controller runs on Ubuntu 24.04 LTS with an attached AWS IAM Instance Profile (`Jenkins-Control-Role`), eliminating hardcoded `AWS_ACCESS_KEY_ID` secrets. Terraform stores its state remotely in an Amazon S3 bucket (`student-k8s-tfstate-2026`).
+* **Dynamic Handoff:** When Terraform provisions the `k8s-master` and `k8s-worker` EC2 nodes, it uses `templatefile()` (`infra-ec2/inventory.tpl`) to dynamically generate `ansible/inventory.ini` with the newly assigned public IP addresses.
+* **Cluster Bootstrapping:** After polling port `22` to confirm SSH readiness, Jenkins triggers Ansible (`k8s-common.yml` and `k8s-cluster.yml`) to configure `containerd` with `SystemdCgroup = true`, initialize `kubeadm` with Calico CNI (`192.168.0.0/16`), join the worker node, and copy `/etc/kubernetes/admin.conf` into `/var/lib/jenkins/.kube/config`.
 
 ---
 
-## CI/CD Pipelines
+## 2. Orchestrating the 3-Tier Workload on Kubernetes
 
-Two kinds of pipelines — **infra** and **apps**.
+Once the cluster is healthy, `2-App-Deployer` builds the Docker images and applies three declarative manifests under `k8s/`:
 
-### Infra Pipeline (Terraform)
-
-* `terraform validate` + linting
-* tfsec/Checkov for security scanning
-* Approval gates before `apply`
-* Drift detection alerts
-
-![Infra Pipeline](https://github.com/HasanAshab/three-tier-devops-aws/blob/main/infra/static/images/cicd.png?raw=true)
-
-
-### Application Pipelines
-
-* **Frontend**: Build React → Test → Deploy → CloudFront invalidate
-  ![Frontend Pipeline](https://github.com/HasanAshab/three-tier-devops-aws/blob/main/static/images/cicd/frontend.png?raw=true)
-
-* **Backend**: Build Spring Boot → Dockerize → Push to ECR → Deploy to ECS
-  ![Backend Pipeline](https://github.com/HasanAshab/three-tier-devops-aws/blob/main/static/images/cicd/backend.png?raw=true)
-
-Automation handled the boring stuff; approval gates kept prod safe.
+* **Data Tier (`k8s/db.yaml`):** Runs MySQL 8.0 (`threetierdb`) exposed strictly inside the cluster via a `ClusterIP` service (`mysql-service:3306`).
+* **Application Tier (`k8s/backend.yaml`):** Runs the Java 17 Spring Boot REST API, connecting to `mysql-service` via JDBC environment variables and exposing port `8080` via `ClusterIP` (`backend-service:8080`).
+* **Presentation Tier (`k8s/frontend.yaml`):** Serves the compiled React SPA through an unprivileged Nginx container listening on port `4200`, exposed externally via `NodePort` `30080`.
 
 ---
 
-## Security by Design
+## 3. Real-World Troubleshooting Wins
 
-I baked in security instead of bolting it on later:
+Moving from local `docker-compose` to a multi-node Kubernetes cluster uncovered several subtle networking and configuration mismatches:
 
-* VPC isolation + subnet separation
-* SSL everywhere
-* IAM with least privilege
-* Secrets stored in GitHub + SSM
-* Container + infra scans in every pipeline
+### Challenge 1: `ERR_CONNECTION_REFUSED` on `NodePort 30080`
+Even with all pods in `Running` state and port `30080` open in the AWS Security Group, external requests failed. Inspecting the frontend container revealed that Nginx ran as a non-root user bound to port **`4200`**, while `k8s/frontend.yaml` routed `NodePort 30080` to `targetPort: 80`. Aligning `targetPort: 4200` immediately restored UI access.
 
+### Challenge 2: Hardcoded `localhost` API Calls in React
+While the React UI loaded in the browser, signup and login submissions failed with `POST http://localhost:8080/signup net::ERR_CONNECTION_REFUSED`. Because React runs client-side in the user's browser, `localhost` pointed to the user's own laptop rather than the Kubernetes cluster. Switching the Axios `baseURL` to relative paths (`""`) routed API requests back to the frontend origin (`<WORKER-IP>:30080`).
 
-## Cost Optimization
-
-* **Fargate Spot** for \~50% savings
-* **CloudFront caching** reduces origin load
-* Lifecycle policies for logs & S3 storage
-* Smaller instances in dev/staging
-
-
-## Monitoring and Observability
-
-CloudWatch everywhere:
-
-* Logs for ECS containers
-* Alarms for CPU/memory spikes
-* RDS performance insights
-* Cost alerts to avoid surprises
-
-
-## Multi-Environment Setup
-
-Terraform workspaces + env-specific `tfvars` files gave me:
-
-* Lightweight **dev** (single AZ, smaller instances)
-* Staging mirroring prod for testing
-* Hardened **production** with HA + stricter security
+### Challenge 3: HTTP `405 Not Allowed` on `POST` Requests
+Once API calls reached the Nginx container on port `4200`, Nginx rejected `POST /signup` requests with `405 Not Allowed` because it treated them as static file requests. Adding regex-matched `proxy_pass` blocks in `nginx.conf` allowed Nginx to act as an API gateway, forwarding `/signup`, `/login`, `/authenticate`, `/hobbies`, and `/user` internally over Kubernetes DNS to `http://backend-service:8080`.
 
 ---
 
-## Lessons Learned
+## 4. Key Takeaways & Cost Governance
 
-* **Keep infra modular** — it pays off when debugging
-* **Automate security checks** early
-* **Separate pipelines** → less mess, more control
-* **Tag everything** for cost tracking
-* **Don’t underestimate monitoring** — it’s your lifeline
-
-## What’s Next
-
-* Add **WAF** and advanced security
-* Introduce **distributed tracing** with X-Ray
-* Explore **ElastiCache** + DB read replicas
-* Automate **secrets rotation**
-
-## Final Thoughts
-
-This wasn’t just about “getting it to work” — it was about proving you can build **cloud infra that’s production-ready from day one**.
-
-**Key takeaways:**
-
-* Modular IaC makes scaling and reuse painless
-* CI/CD with guardrails builds trust in automation
-* Security and cost optimization must be designed in, not patched later
-* Monitoring turns chaos into control
-
-Check out the [source code](https://github.com/HasanAshab/three-tier-devops-aws) at GitHub for more details.
-
+* **Version Pinning Matters:** Holding `kubelet`, `kubeadm`, and `kubectl` versions in Ansible (`dpkg_selections: hold`) prevents unattended OS upgrades from breaking control plane compatibility.
+* **Ephemeral Cloud Environments:** Parameterizing `Jenkinsfile.infra` with an `ACTION` choice (`apply` vs. `destroy`) makes it effortless to spin up a full multi-node cluster for testing and tear it down in minutes to avoid idle AWS charges.
 
 ---
 
-## 📬 Contact
-
-If you’d like to connect, collaborate, or discuss DevOps, feel free to reach out:
-
-* **Website**: [hasan-ashab](https://hasan-ashab.vercel.app/)
-* **GitHub**: [github.com/HasanAshab](https://github.com/HasanAshab/)
-* **LinkedIn**: [linkedin.com/in/hasan-ashab](https://linkedin.com/in/hasan-ashab/)
-
+*Explore the full Terraform, Ansible, Kubernetes, and Jenkins source code in the repository: [aws-infra-k8s-3tier-cicd](https://github.com).*
