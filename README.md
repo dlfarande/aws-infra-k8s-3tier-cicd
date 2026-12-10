@@ -47,11 +47,17 @@ Download diagram SVG
 	• Terraform Apply / Destroy: Provisions or destroys the k8s-master and k8s-worker EC2 instances and renders live IPs into ansible/inventory.ini.
 	• Wait for EC2 SSH: Polls port 22 on newly provisioned nodes until SSH is reachable.
 	• Configure K8s Nodes with Ansible: Runs k8s-common.yml and k8s-cluster.yml via Jenkins SSH Agent (aws-ec2-ssh-key) and copies admin.conf to /var/lib/jenkins/.kube/config.
-2. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
+
+![Architecture Diagram](static/images/cicd/app-pipeline.png)
+
+static/images/cicd/app-pipeline.png
+3. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
 	• Checkout Code: Fetches src/ and k8s/ manifests from GitHub.
 	• Build Docker Images: Builds container images for three-tier-backend and three-tier-frontend.
 	• Push to Docker Hub: Authenticates via dockerhub-creds and pushes tagged images to Docker Hub.
 	• Deploy to Kubernetes: Executes kubectl apply -f k8s/ to deploy MySQL, Spring Boot, and React/Nginx onto the cluster.
+	
+![Architecture Diagram](static/images/cicd/Jenkinsfile.png)
 
 **Key DevOps Practices**
 
