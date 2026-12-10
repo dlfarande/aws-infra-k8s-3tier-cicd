@@ -6,6 +6,8 @@ A production-grade DevOps implementation demonstrating zero-touch infrastructure
 
 While the core three-tier application source code (React frontend, Spring Boot backend, and MySQL schema) is sourced from the open-source community, all cloud infrastructure design, Terraform IaC, Ansible cluster automation, Kubernetes manifests, and Jenkins CI/CD pipelines are original engineering work.
 
+![project Diagram](static/images/architecture.png)
+
 **What I Built**
 
 • Zero-Touch Infrastructure Lifecycle: Parameterized Jenkins pipeline (Jenkinsfile.infra) using Terraform with an S3 remote state backend and IAM Instance Profiles to provision (apply) and tear down (destroy) multi-node AWS EC2 infrastructure on demand.
