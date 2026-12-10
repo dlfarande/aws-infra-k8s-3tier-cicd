@@ -26,15 +26,8 @@ Infrastructure Components
 • Application Tier (k8s/backend.yaml): Java 17 Spring Boot REST API exposed internally via ClusterIP (backend-service:8080).
 • Data Tier (k8s/db.yaml): MySQL 8.0 database isolated internally via ClusterIP (mysql-service:3306).
 • Networking & State: AWS Security Group (student-k8s-cluster-sg) managing ports 22, 6443, and 30000–32767, paired with an Amazon S3 bucket storing remote terraform.tfstate.
-Infrastructure Components
+Infrastructure Components.
 
-• Jenkins Controller (Jenkins-Server): Ubuntu 24.04 EC2 host (t3.medium or c7i-flex.large) running Jenkins, Terraform, Ansible, Docker, and kubectl with an attached IAM role (Jenkins-Control-Role) for passwordless AWS access.
-• Control Plane (k8s-master): EC2 instance managing the cluster API (6443), etcd, scheduler, and Calico pod network (192.168.0.0/16).
-• Worker Node (k8s-worker): EC2 compute instance hosting application pods and serving external HTTP traffic through NodePort 30080.
-• Frontend Tier (k8s/frontend.yaml): React application served by an unprivileged Nginx container on port 4200 that forwards API calls to the backend.
-• Backend Tier (k8s/backend.yaml): Java 17 Spring Boot REST service exposed internally via ClusterIP on port 8080.
-• Database Tier (k8s/db.yaml): MySQL 8.0 instance isolated on the internal cluster network via ClusterIP on port 3306.
-• Security & State: AWS firewall rules (student-k8s-cluster-sg) opening ports 22, 6443, and 30000–32767, paired with an S3 bucket storing remote Terraform state.
 
 🚀 DevOps Features
 
