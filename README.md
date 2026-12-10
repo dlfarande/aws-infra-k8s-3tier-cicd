@@ -147,3 +147,23 @@ aws-infra-k8s-3tier-cicd/
 │   └── frontend/               # React Frontend, Nginx config & Dockerfile
 └── static/images/              # Architecture diagrams & deployment screenshots
 ```
+
+
+**Contributing**
+This project focuses on DevOps practices and cloud infrastructure. Contributions are welcome for:
+• Infrastructure improvements and cost optimizations
+• CI/CD pipeline enhancements
+• Security and compliance hardening
+• Documentation and best practices
+
+**How to contribute**:
+1. Fork the repository.
+2. Create a feature branch (git checkout -b feature/your-improvement).
+3. Commit your changes and open a Pull Request.
+
+**Acknowledgments**
+
+• Application Code: Frontend (React) and Backend (Spring Boot) applications are sourced from the open-source community.
+• DevOps Implementation: All infrastructure, CI/CD, and deployment automation is original work.
+• AWS & Open-Source Community: For documentation, tools, and architectural best practices.
+
