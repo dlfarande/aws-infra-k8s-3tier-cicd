@@ -48,7 +48,7 @@ Download diagram SVG
 	• Wait for EC2 SSH: Polls port 22 on newly provisioned nodes until SSH is reachable.
 	• Configure K8s Nodes with Ansible: Runs k8s-common.yml and k8s-cluster.yml via Jenkins SSH Agent (aws-ec2-ssh-key) and copies admin.conf to /var/lib/jenkins/.kube/config.
 
-![Architecture Diagram](static/images/cicd/app-pipeline.png)
+![Architecture Diagram](static/images/cicd/infra-pipeline.png)
 
 static/images/cicd/app-pipeline.png
 3. Pipeline 2 — 2-App-Deployer (Jenkinsfile.app):
