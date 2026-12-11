@@ -1,8 +1,12 @@
 pipeline {
     agent any
 
-    environment {
-        AWS_DEFAULT_REGION = 'us-east-1'
+    parameters {
+        choice(
+            name: 'ACTION',
+            choices: ['apply', 'destroy'],
+            description: 'Select apply to provision K8s cluster or destroy to tear down AWS infrastructure'
+        )
     }
 
     stages {
@@ -15,13 +19,19 @@ pipeline {
         stage('Terraform Init & Plan') {
             steps {
                 dir('infra-ec2') {
-                    sh 'terraform init'
-                    sh 'terraform plan -out=tfplan'
+                    sh '''
+                        terraform init
+                        if [ "$ACTION" = "destroy" ]; then
+                            terraform plan -destroy -out=tfplan
+                        else
+                            terraform plan -out=tfplan
+                        fi
+                    '''
                 }
             }
         }
 
-        stage('Terraform Apply') {
+        stage('Terraform Apply / Destroy') {
             steps {
                 dir('infra-ec2') {
                     sh 'terraform apply -auto-approve tfplan'
@@ -30,18 +40,35 @@ pipeline {
         }
 
         stage('Wait for EC2 SSH') {
+            when {
+                expression { params.ACTION == 'apply' }
+            }
             steps {
-                sh 'sleep 45'
+                dir('infra-ec2') {
+                    sh '''
+                        MASTER_IP=$(terraform output -raw master_public_ip)
+                        WORKER_IP=$(terraform output -raw worker_public_ip)
+                        for ip in $MASTER_IP $WORKER_IP; do
+                            echo "Waiting for SSH on $ip..."
+                            until nc -z -w 5 $ip 22; do
+                                sleep 5
+                            done
+                        done
+                    '''
+                }
             }
         }
 
         stage('Configure K8s Nodes with Ansible') {
+            when {
+                expression { params.ACTION == 'apply' }
+            }
             steps {
-                withCredentials([sshUserPrivateKey(credentialsId: 'aws-ec2-ssh-key', keyFileVariable: 'SSH_KEY')]) {
+                sshagent(credentials: ['aws-ec2-ssh-key']) {
                     sh '''
-                        mkdir -p /var/lib/jenkins/.kube
-                        ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini --private-key=$SSH_KEY ansible/k8s-common.yml
-                        ANSIBLE_HOST_KEY_CHECKING=False ansible-playbook -i ansible/inventory.ini --private-key=$SSH_KEY ansible/k8s-cluster.yml
+                        export ANSIBLE_HOST_KEY_CHECKING=False
+                        ansible-playbook -i ansible/inventory.ini ansible/k8s-common.yml
+                        ansible-playbook -i ansible/inventory.ini ansible/k8s-cluster.yml
                     '''
                 }
             }
